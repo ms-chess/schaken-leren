@@ -1902,7 +1902,7 @@ const LES=[
 {t:'Win met twee torens',fen:'8/8/8/3k4/8/8/8/R3K2R w - - 0 1',play:1,x:'Sluit rijen af met je torens, om de beurt. Zo loopt de koning vast aan de rand.'}];
 // staat
 const ELO={1:300,2:800,3:1300,4:1600};
-let S={elo:400,eh:[400],rec:[0,0,0],tab:'home',opp:'pc',lvl:1,col:'w',coach:true,P:{start:'',mv:[],me:'w',opp:'pc',flip:false,lvl:1},done:[],pz:[],li:0,pi:0};
+let S={elo:0,eh:[0],v:2,rec:[0,0,0],tab:'home',opp:'pc',lvl:1,col:'w',coach:true,P:{start:'',mv:[],me:'w',opp:'pc',flip:false,lvl:1},done:[],pz:[],li:0,pi:0};
 const KEY='schaken-leren-1',save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const P=new Chess();let T=new Chess(),task={},sel=null,hint=[],busy=0,warn=false,msg=null,tlast=null,step=0,stars=[],solved=false,last='e2',seq=0;
 // rekenwerk buiten de pagina
@@ -1993,14 +1993,14 @@ function tmove(from,to,pr){hint=[];
 // elo: alleen hele partijen tegen de computer zonder hulp
 const telt=()=>S.P.opp==='pc'&&!S.P.start&&!!S.P.lvl&&!S.P.hulp&&!S.P.uit;
 const winstbij=u=>{const n=S.rec[0]+S.rec[1]+S.rec[2],k=n<10?40:20;return Math.round(k*(u-1/(1+10**((ELO[S.P.lvl]-S.elo)/400))))};
-function uitslag(u){const d=Math.max(100-S.elo,winstbij(u)),o=S.elo;S.elo+=d;S.eh=[...S.eh,S.elo].slice(-60);S.rec[u===1?0:u===0?2:1]++;S.P.uit=`Elo: ${o} → ${S.elo} (${pm(d)}).`}
+function uitslag(u){const d=Math.max(-S.elo,winstbij(u)),o=S.elo;S.elo+=d;S.eh=[...S.eh,S.elo].slice(-60);S.rec[u===1?0:u===0?2:1]++;S.P.uit=`Elo: ${o} → ${S.elo} (${pm(d)}).`}
 const pm=d=>d>0?'+'+d:d<0?'−'+-d:'0';
 function klaar(){if(telt()&&P.game_over())uitslag(P.in_checkmate()?P.turn()===S.P.me?0:1:.5)}
 function hulp(){if(telt()){S.P.hulp=true;return' Deze partij telt nu niet meer voor je Elo.'}return''}
 let zeker=false;
 function veilig(f,w){if(!telt()||P.game_over()||S.P.mv.length<4||zeker){if(zeker&&telt()&&!P.game_over())uitslag(0);zeker=false;return f()}
- zeker=true;const t=`Je partij is nog bezig. Stoppen telt als verlies (${pm(Math.max(100-S.elo,winstbij(0)))} Elo). Tik nog een keer op ${w} als je het zeker weet.`;say(t,'bad')}
-function eloTekst(){if(S.P.opp!=='pc')return'';if(S.P.uit)return S.P.uit;if(S.P.start)return'Oefenstelling: telt niet voor je Elo.';return telt()?`Telt voor je Elo: winst ${pm(winstbij(1))}, gelijk ${pm(winstbij(.5))}, verlies ${pm(Math.max(100-S.elo,winstbij(0)))}. Met Hint of Terug telt de partij niet.`:'Telt niet voor je Elo.'}
+ zeker=true;const t=`Je partij is nog bezig. Stoppen telt als verlies (${pm(Math.max(-S.elo,winstbij(0)))} Elo). Tik nog een keer op ${w} als je het zeker weet.`;say(t,'bad')}
+function eloTekst(){if(S.P.opp!=='pc')return'';if(S.P.uit)return S.P.uit;if(S.P.start)return'Oefenstelling: telt niet voor je Elo.';return telt()?`Telt voor je Elo: winst ${pm(winstbij(1))}, gelijk ${pm(winstbij(.5))}, verlies ${pm(Math.max(-S.elo,winstbij(0)))}. Met Hint of Terug telt de partij niet.`:'Telt niet voor je Elo.'}
 // openingen: naam, vanaf welke zet de naam geldt, hoe vaak gekozen, zetten
 const BK=[['Koningsgambiet',3,5,'e2e4 e7e5 f2f4 e5f4 g1f3 g7g5 h2h4 g5g4 f3e5 g8f6'],['Koningsgambiet',3,4,'e2e4 e7e5 f2f4 f8c5 g1f3 d7d6 c2c3 g8f6'],['Bird-opening',1,6,'f2f4 d7d5 g1f3 g8f6 e2e3 g7g6 f1e2 f8g7 e1g1 e8g8'],
 ['Italiaanse opening',5,2,'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6'],['Spaanse opening',5,2,'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7'],['Schotse opening',5,1,'e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4 g8f6 b1c3 f8b4'],
@@ -2054,7 +2054,7 @@ $('next').onclick=()=>{S.tab==='learn'?S.li++:S.pi++;load()};$('list').onclick=e
 $('thint').onclick=async()=>{if(solved||busy)return;sel=null;if(task.stars){say('Tik op je stuk. De stippen laten zien waar het heen mag.');sel=null;for(let i=0;i<64;i++){const p=T.get(Q(i));if(p&&p.color==='w')sel=Q(i)}return draw()}
  const tk=task,st=step;let f;if(task.seq)f=task.seq[step][0].slice(0,2);else if(task.goal){for(const m of T.moves({verbose:true})){const x=T.move(m),ok=task.goal(x,T);T.undo();if(ok){f=m.from;break}}}else if(mates().length)f=mates()[0].from;else{const r=await ask({fen:T.fen(),depth:4});f=r.move.from}
  if(task!==tk||step!==st||play())return;hint=[f];say(`Gebruik ${DE(T.get(f).type)} op ${f}.`);draw()};
-function boot(d){let o=d&&d.P?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o&&o.P&&Array.isArray(o.P.mv))S={...S,...o};S.li=Math.min(S.li,LES.length-1);S.pi=Math.min(S.pi,PUZ.length-1);tab(fromHash()||S.tab)}
+function boot(d){let o=d&&d.P?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o&&o.P&&Array.isArray(o.P.mv)){if(o.v!==2){const z=x=>Math.max(0,(x??400)-400);o.elo=z(o.elo);o.eh=(o.eh||[400]).map(z);o.v=2}S={...S,...o}}S.li=Math.min(S.li,LES.length-1);S.pi=Math.min(S.pi,PUZ.length-1);tab(fromHash()||S.tab)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(boot):boot(hot?.data);
 window.__t={LES,PUZ,BK,S:()=>S,P};
 }</script></body></html>
