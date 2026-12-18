@@ -2,6 +2,7 @@
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Schaken leren</title>
 <meta name="claude:search" content="Nederlandse schaak-app voor beginners. Een startpagina toont je voortgang. Je speelt tegen de computer met echte openingen op vier niveaus of met z'n tweeën op één scherm, volgt korte lessen per stuk en lost schaakmatpuzzels op. Een coach waarschuwt bij een fout en je kunt zetten terugnemen. Blauw-wit schaakbord op een gele achtergrond. Ook wel: chess trainer, schaakspel, schaakles.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#ffcf33">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffcf33,#152a6b);--ink:light-dark(#14193a,#fff);--card:light-dark(#fff,#0e1d4f);--line:light-dark(#14193a,#8fa8f5);--soft:light-dark(#eef2ff,#1f3888);--btn:light-dark(#14193a,#ffcf33);--btnt:light-dark(#fff,#14193a);--red:#e5263c}
@@ -2057,4 +2058,4 @@ $('thint').onclick=async()=>{if(solved||busy)return;sel=null;if(task.stars){say(
 function boot(d){let o=d&&d.P?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o&&o.P&&Array.isArray(o.P.mv)){if(o.v!==2){const z=x=>Math.max(0,(x??400)-400);o.elo=z(o.elo);o.eh=(o.eh||[400]).map(z);o.v=2}S={...S,...o}}S.li=Math.min(S.li,LES.length-1);S.pi=Math.min(S.pi,PUZ.length-1);tab(fromHash()||S.tab)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(boot):boot(hot?.data);
 window.__t={LES,PUZ,BK,S:()=>S,P};
-}</script></body></html>
+}</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
