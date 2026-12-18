@@ -2037,7 +2037,7 @@ function start(fen,me){netStop();if(!fen&&S.opp==='net')return netMaak();S.P={st
 function undo(){if(S.P.opp==='net')return;const h=P.history().length?hulp():'';turnId++;busy=0;msg=null;hint=[];sel=null;const n=P.history().length;if(!n)return;let k=1;if(S.P.opp==='pc'&&!warn&&P.turn()===S.P.me)k=2;warn=false;S.P.mv=S.P.mv.slice(0,Math.max(0,n-k));resume();if(h&&myTurn())msg=['Je zet is terug.'+h];all()}
 // online: twee toestellen, verbonden via een code. De maker van de partij bewaart de echte stand.
 const ONLINE=!!window.ONLINE,PRE='ms-chess-v1-',AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',ZET=/^[a-h][1-8][a-h][1-8][qrbn]?$/;
-let peer=null,conn=null,ng=0,nt=0,gehoord=0,nprobeer=0;
+let peer=null,conn=null,ng=0,nt=0,gehoord=0,nprobeer=0,nvers=false;
 const gok=n=>Array.from(crypto.getRandomValues(new Uint32Array(n)),x=>AB[x%AB.length]).join('');
 const netLink=()=>location.origin+location.pathname+'#partij-'+S.P.net.code;
 const netStuur=m=>{try{if(conn&&conn.open)conn.send(m)}catch(e){}};
@@ -2058,22 +2058,22 @@ const netTeken=()=>{if(play()){panel();draw()}save()};
 const peerjs=()=>window.Peer?Promise.resolve():new Promise((f,x)=>{const s=document.createElement('script');s.src='peerjs.min.js';s.onload=f;s.onerror=()=>{s.remove();x()};document.head.append(s)});
 function netStop(){ng++;clearTimeout(nt);nst='uit';nik=njij=false;const p=peer,c=conn;peer=conn=null;if(p)setTimeout(()=>{try{c&&c.close();p.destroy()}catch(e){}},c&&c.open?400:0)}
 function netGeef(){S.P.op=S.P.me;netStuur({t:'op',r:S.P.net.r})}
-function netMaak(){S.P={start:'',mv:[],me:S.col,opp:'net',flip:false,net:{code:gok(6),host:true,r:1,gast:''}};netBegin()}
+function netMaak(){S.P={start:'',mv:[],me:S.col,opp:'net',flip:false,net:{code:gok(6),host:true,r:1,gast:''}};nvers=true;netBegin()}
 function netMee(code){netStop();S.opp='net';S.P={start:'',mv:[],me:'w',opp:'net',flip:false,net:{code,host:false,r:0,ik:gok(16)}};netBegin()}
 function netBegin(){sel=null;hint=[];nprobeer=0;resume();all();netOpen()}
 function netLater(ms){clearTimeout(nt);const g=ng;nt=setTimeout(()=>{if(g===ng&&nst!=='ok')netOpen()},ms)}
-async function netOpen(){if(!ONLINE||S.P.opp!=='net')return;netStop();const g=ng,N=S.P.net;nst='verbind';netTeken();
+async function netOpen(){if(!ONLINE||S.P.opp!=='net')return;const mis=nst==='mis'&&!S.P.net.r;netStop();const g=ng,N=S.P.net;nst=mis?'mis':'verbind';netTeken();
  try{await peerjs()}catch(e){if(g===ng){nst='mis';nlog='Geen internet. Ik probeer het zo opnieuw.';netTeken();netLater(6000)}return}
  if(g!==ng)return;const o=window.PEER_OPTS||{};peer=N.host?new Peer(PRE+N.code,o):new Peer(o);
- peer.on('open',()=>{if(g!==ng)return;if(N.host){nst='wacht';netTeken()}else netKoppel(peer.connect(PRE+N.code,{reliable:true}),g);});
+ peer.on('open',()=>{if(g!==ng)return;if(N.host){nvers=false;nst='wacht';netTeken()}else netKoppel(peer.connect(PRE+N.code,{reliable:true}),g);});
  peer.on('connection',c=>{if(g!==ng||!N.host)return c.close();netKoppel(c,g)});
  peer.on('disconnected',()=>{if(g===ng&&nst!=='ok')netLater(3000);else if(g===ng)setTimeout(()=>{try{if(g===ng&&peer.disconnected&&!peer.destroyed)peer.reconnect()}catch(e){}},3000)});
  peer.on('error',e=>{if(g!==ng)return;const k=e&&e.type;
-  if(k==='peer-unavailable'&&!N.r){nst='mis';nlog='Deze code werkt niet. Klopt hij, en heeft je vriend de pagina nog open?';return netTeken()}
-  if(k==='unavailable-id'&&!N.gast&&!nprobeer){N.code=gok(6);return netOpen()}
+  if(k==='peer-unavailable'&&!N.r){nst='mis';nlog='Je vriend is er nog niet. Klopt de code, en heeft je vriend de pagina open? Ik blijf het proberen.';netTeken();return netLater(5000)}
+  if(k==='unavailable-id'&&nvers){N.code=gok(6);return netOpen()}
   if(k==='browser-incompatible'){nst='mis';nlog='Online spelen werkt niet in deze browser. Open de site in Chrome.';return netTeken()}
   if(nst==='ok')return;nprobeer++;if(!N.r&&nprobeer>3){nst='mis';nlog='Verbinden lukt niet. Probeer een ander wifi-netwerk. Op school kan dit geblokkeerd zijn.';netTeken()}netLater(5000)});
- if(!N.host)netLater(15000)}
+ if(!N.host)nt=setTimeout(()=>{if(g!==ng||nst==='ok')return;if(!N.r){nst='mis';nlog='Verbinden lukt nog niet. Ik blijf het proberen. Lukt het niet, kies dan allebei een ander netwerk, bijvoorbeeld 4G of thuis-wifi.'}netOpen()},15000)}
 function netKoppel(c,g){let ok=!S.P.net.host;
  c.on('open',()=>{if(g!==ng)return;if(!S.P.net.host){conn=c;gehoord=Date.now();c.send({t:'hi',k:S.P.net.ik})}});
  c.on('data',m=>{if(g!==ng||!m||typeof m!=='object')return;const N=S.P.net;
