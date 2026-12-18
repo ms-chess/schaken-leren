@@ -2009,12 +2009,12 @@ const winstbij=u=>{const n=S.rec[0]+S.rec[1]+S.rec[2],k=n<10?40:20;return Math.r
 function uitslag(u){const d=Math.max(-S.elo,winstbij(u)),o=S.elo;S.elo+=d;S.eh=[...S.eh,S.elo].slice(-60);S.rec[u===1?0:u===0?2:1]++;S.P.uit=`Elo: ${o} → ${S.elo} (${pm(d)}).`}
 const pm=d=>d>0?'+'+d:d<0?'−'+-d:'0';
 function klaar(){if(telt()&&P.game_over())uitslag(P.in_checkmate()?P.turn()===S.P.me?0:1:.5)}
-function hulp(){if(telt()){S.P.hulp=true;return' Deze partij telt nu niet meer voor je Elo.'}return''}
+function hulp(w){if(telt()){S.P.hulp=w;return' Deze partij telt nu niet meer voor je Elo.'}return''}
 let zeker=false;
 function veilig(f,w){if(S.P.opp==='net'&&S.P.mv.length&&!S.P.op&&!P.game_over()){if(!zeker){zeker=true;return say(`Je online partij is nog bezig. Als je stopt, wint je vriend. Tik nog een keer op ${w} als je het zeker weet.`,'bad')}zeker=false;netGeef();return f()}
  if(!telt()||P.game_over()||S.P.mv.length<4||zeker){if(zeker&&telt()&&!P.game_over())uitslag(0);zeker=false;return f()}
  zeker=true;const t=`Je partij is nog bezig. Stoppen telt als verlies (${pm(Math.max(-S.elo,winstbij(0)))} Elo). Tik nog een keer op ${w} als je het zeker weet.`;say(t,'bad')}
-function eloTekst(){if(S.P.opp!=='pc')return'';if(S.P.uit)return S.P.uit;if(S.P.start)return'Oefenstelling: telt niet voor je Elo.';return telt()?`Telt voor je Elo: winst ${pm(winstbij(1))}, gelijk ${pm(winstbij(.5))}, verlies ${pm(Math.max(-S.elo,winstbij(0)))}. Met Hint of Terug telt de partij niet.`:'Telt niet voor je Elo.'}
+function eloTekst(){if(S.P.opp!=='pc')return'';if(S.P.uit)return S.P.uit;if(S.P.start)return'Oefenstelling: telt niet voor je Elo.';return telt()?`Telt voor je Elo: winst ${pm(winstbij(1))}, gelijk ${pm(winstbij(.5))}, verlies ${pm(Math.max(-S.elo,winstbij(0)))}. Met de knop Hint of Terug telt de partij niet. Een zet terugnemen na een waarschuwing van de coach mag wel.`:`Telt niet voor je Elo, omdat je ${S.P.hulp||'Hint of Terug'} hebt gebruikt.`}
 // openingen: naam, vanaf welke zet de naam geldt, hoe vaak gekozen, zetten
 const BK=[['Koningsgambiet',3,5,'e2e4 e7e5 f2f4 e5f4 g1f3 g7g5 h2h4 g5g4 f3e5 g8f6'],['Koningsgambiet',3,4,'e2e4 e7e5 f2f4 f8c5 g1f3 d7d6 c2c3 g8f6'],['Bird-opening',1,6,'f2f4 d7d5 g1f3 g8f6 e2e3 g7g6 f1e2 f8g7 e1g1 e8g8'],
 ['Italiaanse opening',5,2,'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6'],['Spaanse opening',5,2,'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7'],['Schotse opening',5,1,'e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4 g8f6 b1c3 f8b4'],
@@ -2038,7 +2038,7 @@ async function computer(id){const t=Date.now(),bm=book(),r=bm?{move:bm}:await as
 function replay(){P.reset();if(S.P.start)P.load(S.P.start);S.P.mv=S.P.mv.filter(m=>P.move(m,{sloppy:true}))}
 function resume(){turnId++;busy=0;warn=false;msg=null;replay();if(S.P.opp==='pc'&&!P.game_over()&&P.turn()!==S.P.me){busy=1;const id=turnId;setTimeout(()=>computer(id),200)}}
 function start(fen,me){netStop();if(!fen&&S.opp==='net')return netMaak();S.P={start:fen||'',mv:[],me:me||(S.opp==='two'?'w':S.col),opp:fen?'pc':S.opp,flip:false,lvl:+S.lvl};sel=null;hint=[];resume();all()}
-function undo(){if(S.P.opp==='net')return;const h=P.history().length?hulp():'';turnId++;busy=0;msg=null;hint=[];sel=null;const n=P.history().length;if(!n)return;let k=1;if(S.P.opp==='pc'&&!warn&&P.turn()===S.P.me)k=2;warn=false;S.P.mv=S.P.mv.slice(0,Math.max(0,n-k));resume();if(h&&myTurn())msg=['Je zet is terug.'+h];all()}
+function undo(){if(S.P.opp==='net')return;const h=P.history().length&&!warn?hulp('Terug'):'';turnId++;busy=0;msg=null;hint=[];sel=null;const n=P.history().length;if(!n)return;let k=1;if(S.P.opp==='pc'&&!warn&&P.turn()===S.P.me)k=2;warn=false;S.P.mv=S.P.mv.slice(0,Math.max(0,n-k));resume();if(h&&myTurn())msg=['Je zet is terug.'+h];all()}
 // online: twee toestellen, verbonden via een code. De maker van de partij bewaart de echte stand.
 const ONLINE=!!window.ONLINE,PRE='ms-chess-v1-',AB='ABCDEFGHJKMNPQRSTUVWXYZ23456789',ZET=/^[a-h][1-8][a-h][1-8][qrbn]?$/;
 let peer=null,conn=null,ng=0,nt=0,gehoord=0,nprobeer=0,nvers=false;
@@ -2137,7 +2137,7 @@ $('pic').innerHTML=['rb','','kb','', '','pb','','pb', 'nw','','qw',''].map(x=>`<
 $('new').onclick=()=>veilig(()=>start(),$('new').textContent);$('undo').onclick=$('w-undo').onclick=undo;$('flip').onclick=()=>{S.P.flip=!S.P.flip;all()};
 $('retry').onclick=()=>{T.undo();bad=false;busy=0;tlast=null;hint=[];say(task.pz?step?'Zet nu mat.':`${KL[T.turn()]} is aan zet. Zet mat in ${task.pz} ${task.pz>1?'zetten':'zet'}.`:task.x);all()};
 $('w-go').onclick=()=>{warn=false;msg=null;all();computer(turnId)};
-$('hint').onclick=async()=>{const hu=hulp();$('eloz').textContent=eloTekst();save();const id=turnId,n=P.history().length;say('Even kijken…');const r=await ask({fen:P.fen(),lvl:5,ms:700,seen:seen()});if(id!==turnId||n!==P.history().length||!r.move||!play())return;const m=r.move;sel=null;hint=[m.from,m.to];draw();say(`Kijk naar ${DE(m.piece)} op ${m.from}. Een goede zet is ${m.from} naar ${m.to}${m.captured?`: je slaat ${DE(m.captured)}`:''}.${hu}`)};
+$('hint').onclick=async()=>{const hu=hulp('Hint');$('eloz').textContent=eloTekst();save();const id=turnId,n=P.history().length;say('Even kijken…');const r=await ask({fen:P.fen(),lvl:5,ms:700,seen:seen()});if(id!==turnId||n!==P.history().length||!r.move||!play())return;const m=r.move;sel=null;hint=[m.from,m.to];draw();say(`Kijk naar ${DE(m.piece)} op ${m.from}. Een goede zet is ${m.from} naar ${m.to}${m.captured?`: je slaat ${DE(m.captured)}`:''}.${hu}`)};
 $('opp').onchange=e=>{S.opp=e.target.value;panel();say(S.opp==='net'?'Tik op Maak online partij, of vul de code van je vriend in.':'Tik op Nieuw spel om zo te beginnen.');save()};$('col').onchange=e=>{S.col=e.target.value;save();say(`Tik op ${S.opp==='net'?'Maak online partij':'Nieuw spel'} om met deze kleur te beginnen.`)};
 $('lvl').onchange=e=>{S.lvl=+e.target.value;save();if(S.P.mv.length&&!P.game_over())say('Dit niveau geldt vanaf je volgende partij.');else if(!S.P.start){start()}};$('coach').onchange=e=>{S.coach=e.target.checked;save()};
 $('again').onclick=()=>{if(task.play){const l=task;veilig(()=>{S.tab='play';try{history.replaceState(null,'','#spelen')}catch(e){}start(l.fen,'w');S.P.les=l.t;save();msg=[l.x];status()},'Speel deze stand')}else load()};
@@ -2145,7 +2145,7 @@ $('next').onclick=()=>{S.tab==='learn'?S.li++:S.pi++;load()};$('list').onclick=e
 $('thint').onclick=async()=>{if(solved||busy)return;sel=null;if(task.stars){say('Tik op je stuk. De stippen laten zien waar het heen mag.');sel=null;for(let i=0;i<64;i++){const p=T.get(Q(i));if(p&&p.color==='w')sel=Q(i)}return draw()}
  const tk=task,st=step;let f;if(task.seq)f=task.seq[step][0].slice(0,2);else if(task.goal){for(const m of T.moves({verbose:true})){const x=T.move(m),ok=task.goal(x,T);T.undo();if(ok){f=m.from;break}}}else if(mates().length)f=mates()[0].from;else{const r=await ask({fen:T.fen(),depth:4});f=r.move.from}
  if(task!==tk||step!==st||play())return;hint=[f];say(`Gebruik ${DE(T.get(f).type)} op ${f}.`);draw()};
-function boot(d){let o=d&&d.P?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o&&o.P&&Array.isArray(o.P.mv)){if(o.v!==2){const z=x=>Math.max(0,(x??400)-400);o.elo=z(o.elo);o.eh=(o.eh||[400]).map(z);o.v=2}S={...S,...o}}S.li=Math.min(S.li,LES.length-1);S.pi=Math.min(S.pi,PUZ.length-1);if(!ONLINE){$('opp').lastElementChild.remove();if(S.opp==='net')S.opp='pc';if(S.P.opp==='net')S.P={start:'',mv:[],me:'w',opp:'pc',flip:false,lvl:1}}
+function boot(d){let o=d&&d.P?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o&&o.P&&Array.isArray(o.P.mv)){if(o.v!==2){const z=x=>Math.max(0,(x??400)-400);o.elo=z(o.elo);o.eh=(o.eh||[400]).map(z);o.v=2}if(o.P.hulp===true)delete o.P.hulp;S={...S,...o}}S.li=Math.min(S.li,LES.length-1);S.pi=Math.min(S.pi,PUZ.length-1);if(!ONLINE){$('opp').lastElementChild.remove();if(S.opp==='net')S.opp='pc';if(S.P.opp==='net')S.P={start:'',mv:[],me:'w',opp:'pc',flip:false,lvl:1}}
  if(!uitnodiging())tab(fromHash()||S.tab);if(S.P.opp==='net')netOpen()}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(boot):boot(hot?.data);
 window.__t={LES,PUZ,BK,S:()=>S,P};
